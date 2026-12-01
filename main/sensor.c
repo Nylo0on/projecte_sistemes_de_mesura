@@ -13,7 +13,7 @@
 #include <stdint.h>
 
 // Global variables
-spi_device_handle_t dev_handle;
+spi_device_handle_t press_handle, dev_handle;
 env_var_t env_var = {0};
 uint32_t read_temp = 0, rdy = 0;
 uint64_t t0 = 0, t1 = 0, dt = 0;
@@ -41,7 +41,7 @@ uint32_t config_SPI(){
 		.isr_cpu_id = ESP_INTR_CPU_AFFINITY_AUTO
 	};
 	// Sensor configuration
-	spi_device_interface_config_t dev_interface = {
+	spi_device_interface_config_t press_interface = {
 		.command_bits = 0,
 		.address_bits = 0,
 		.dummy_bits = 0,
@@ -59,8 +59,25 @@ uint32_t config_SPI(){
 		.pre_cb = before_SPI,
 		.post_cb = after_SPI
 	};
+	spi_device_interface_config_t env_interface = {
+		.command_bits = 1,
+		.address_bits = 7,
+		.dummy_bits = 0,
+		.mode = 0,
+		.clock_source = SPI_CLK_SRC_DEFAULT,
+		.duty_cycle_pos = 0,
+		.cs_ena_pretrans = 0,
+		.cs_ena_posttrans = 0,
+		.clock_speed_hz = 700*kHz,
+		.input_delay_ns = 0,
+		.sample_point = SPI_SAMPLING_POINT_PHASE_0,
+		.spics_io_num = EN_CS_PIN,
+		.flags = 0,
+		.queue_size = 1,
+	};
 	ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &mstr_cfg, SPI_DMA_CH_AUTO));
-	ESP_ERROR_CHECK(spi_bus_add_device(SPI3_HOST, &dev_interface, &dev_handle));
+	ESP_ERROR_CHECK(spi_bus_add_device(SPI3_HOST, &press_interface, &press_handle));
+	ESP_ERROR_CHECK(spi_bus_add_device(SPI3_HOST, &env_interface, &dev_handle));
 
 	// Init of the DMA
 	DMA_buff = heap_caps_malloc(sizeof(uint32_t),MALLOC_CAP_DMA);
@@ -68,7 +85,7 @@ uint32_t config_SPI(){
 		ESP_LOGE("DMA", "Failed to initialize");
 		return !ESP_OK;
 	}
-	*DMA_buff = 0; 
+	*DMA_buff = 0;
 	return ESP_OK;
 }
 
@@ -97,7 +114,7 @@ void read_SPI(void *param){
 		.user = NULL,
 		.rx_buffer = (void *) DMA_buff
 	};
-	spi_device_transmit(dev_handle, &read_all);
+	spi_device_transmit(press_handle, &read_all);
 }
 
 void before_SPI(spi_transaction_t *trans){

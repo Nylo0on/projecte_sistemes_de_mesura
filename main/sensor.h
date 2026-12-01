@@ -9,6 +9,7 @@
 #define MISO_PIN 19
 #define SCLK_PIN 18
 #define CS_PIN 5
+#define EN_CS_PIN 33
 
 /**
  * @brief			Data needed from the enviroment

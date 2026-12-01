@@ -10,9 +10,12 @@ void app_main(void)
 	config_SPI();
 	create_tasks();
 	esp_task_wdt_deinit();
+	/*
 	calibrate();
-	ESP_LOGI("CALIBRATION","Bias = %ld\n", bias);
-	vTaskDelay(pdMS_TO_TICKS(1500));
+	ESP_LOGI("CALIBRATION","Bias = %ld", bias);
+	ESP_LOGI("CALIBRATION","Deviation = %ld", variance);
+	*/
+	ESP_LOGI("DATA", "Start sending data to the PC");
 	while(1){
 		while(rdy == 0){}
 		rdy = 0;

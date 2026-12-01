@@ -5,8 +5,8 @@
 #include <stdint.h>
 #include "Espirometre.h"
 
-#define K1 0.0001
-#define K2 0.0001
+#define K1 0.01
+#define K2 0.01
 #define BUFF_SIZE (50*KB)
 
 #define OFFSET_P 0
@@ -20,7 +20,6 @@ typedef struct {
 	float temperature;
 	float humidity;
 	float atm;
-	float volume;
 } send_t;
 
 // Global variables
@@ -28,7 +27,7 @@ extern SemaphoreHandle_t smph;
 extern TaskHandle_t env_handle;
 extern char str_buff[];
 extern send_t send[HBLOCK_SIZE];
-extern int32_t bias;
+//extern uint32_t bias, variance;
 /**
  * @brief		Create the tasks that will be running all the time
  */
