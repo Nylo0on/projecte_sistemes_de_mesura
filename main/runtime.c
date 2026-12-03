@@ -3,12 +3,15 @@
 #include "Espirometre.h"
 #include "esp_timer.h"
 #include <stdint.h>
-#include <sys/types.h>
+#include <stdio.h>
+//#include <sys/types.h>
+#include "zconf.h"
+#include "zlib.h"
 
 // Global variables
 SemaphoreHandle_t smph = NULL;
 TaskHandle_t env_handle, spi_handle;
-char str_buff[BUFF_SIZE] = {0};
+char str_buff[BUFF_SIZE+1] = {0};
 send_t send[HBLOCK_SIZE] = {0};
 //uint32_t bias = 0, variance = 0;
 
@@ -29,7 +32,7 @@ uint32_t process_data(){
 	uint16_t i;
 	for(i = 0; i < HBLOCK_SIZE; i++){
 		send[i].time = data[i+block].dt;
-		send[i].flow = get_flow(((((int32_t)data[i+block].data)>>16)&0x3fff)/*-bias*/);
+		send[i].flow = (data[i+block].data>>16)&0x3fff;
 		send[i].temperature = env_var.temp;
 		send[i].humidity = env_var.hum;
 		send[i].atm = env_var.press;
@@ -38,52 +41,29 @@ uint32_t process_data(){
 }
 
 uint32_t send_data(){
-	uint32_t i, strlen=0;
+	uint32_t i, len = 0;
 	for(i = 0; i < HBLOCK_SIZE; i++){
-		strlen += sprintf(str_buff+strlen, "%lu,%f,%f,%f,%f\n",
+		len += sprintf(str_buff+23*i, "%03lu,%05lu,%03.1f,%03.1f,%04.2f\n",
 				(uint32_t) send[i].time,
 				send[i].flow,
 				send[i].temperature,
 				send[i].humidity,
 				send[i].atm);
 	}
-	printf("%s",str_buff);
+	str_buff[len] = '\0';
+	if(reduce(str_buff, &len) == -1){
+		printf("Error");
+		return -1;
+	}
+	printf("%lu\n", len);
+	fwrite(str_buff, 1, len, stdout);
+	fflush(stdout);
 	return ESP_OK;
 }
 
-/*
-void get_bias(){
-	uint32_t i, aux = 0;
-	for(i = 0; i < HBLOCK_SIZE; i++){
-		aux += (data[i+block].data>>16)&0x3fff;
+int reduce(char *buff, uint32_t *len){
+	if(compress((Bytef *)buff, (uLongf *)len,(Bytef *) buff, *len) != Z_OK){
+		return -1;
 	}
-	bias = aux/HBLOCK_SIZE + 0.5;
+	return 0;
 }
-
-void get_variance(){
-	uint32_t i, aux = 0;
-	for(i = 0; i < HBLOCK_SIZE; i++){
-		aux+= pow(((data[i+block].data>>16)&0x3fff)-bias,2);
-	}
-	variance = (uint32_t) sqrt(((double)aux)/(HBLOCK_SIZE-1));
-}
-*/
-float get_flow(int16_t val){
-	//return val*(K1 + K2*(val<0?-val:val));
-	return val;
-}
-/*
-void calibrate(){
-	int32_t i, sum = 0;
-	for(i = 0; i < 120; i++){
-		while(rdy==0);
-		rdy = 0;
-		get_bias();
-		sum += bias;
-	}
-	bias = sum/120;
-	while(rdy == 0){}
-	rdy = 0;
-	get_variance();
-}
-*/

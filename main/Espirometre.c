@@ -3,19 +3,14 @@
 #include "esp_task_wdt.h"
 #include "sensor.h"
 #include "runtime.h"
-#include "esp_log.h"
 
 void app_main(void)
 {
 	config_SPI();
+	//config_UART();
 	create_tasks();
 	esp_task_wdt_deinit();
-	/*
-	calibrate();
-	ESP_LOGI("CALIBRATION","Bias = %ld", bias);
-	ESP_LOGI("CALIBRATION","Deviation = %ld", variance);
-	*/
-	ESP_LOGI("DATA", "Start sending data to the PC");
+	printf("Sending data to PC\n");
 	while(1){
 		while(rdy == 0){}
 		rdy = 0;

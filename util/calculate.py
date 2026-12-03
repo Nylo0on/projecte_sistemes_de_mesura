@@ -22,6 +22,12 @@ def calculate_volume(rows, bias):
         add += (f*k1 + f*abs(f)*k2) * int(row["timestamp_us"])
     return add / (10e-6)
 
+def calculate_time(rows):
+    acc = 0
+    for row in rows:
+        acc += int(row["timestamp_us"])
+    return acc/10e-6
+
 def main():
     f = open(file, 'r')
     reader = csv.DictReader(f)
@@ -29,6 +35,7 @@ def main():
     bias = calculate_bias(rows)
     deviation = calculate_deviation(rows, bias)
     volume = calculate_volume(rows, bias)
+    print(f"Data read for {calculate_time(rows)} seconds")
     print(f"Bias: {bias}")
     print(f"Deviation: {deviation}")
     print(f"Volume: {volume}")

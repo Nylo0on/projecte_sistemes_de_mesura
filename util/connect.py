@@ -26,6 +26,6 @@ def main():
 
 
 COM = sys.argv[1]
-BAUD = sys.argv[2]
+BAUD = 1000000#sys.argv[2]
 print(f"COM: {COM}\nBaudrate: {BAUD}")
 main()
